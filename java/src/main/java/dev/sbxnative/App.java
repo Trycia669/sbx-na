@@ -55,7 +55,7 @@ public class App {
 
     private static final String PROJECT_URL = env("PROJECT_URL", ""); // 项目地址，例如 https://example.com；开启自动保活时需要填写
     // ===== 节点上报到 sub_merge（对齐 singbox-tools 的 `sb report`）：节点内容变了才上报，没变不重复上传 =====
-    private static final String REPORT_BASE = env("REPORT_BASE", ""); // 自己的 sub_merge 站点地址，例如 https://sub.example.com；留空不上报，写不写 https:// 都行
+    private static final String REPORT_BASE = env("REPORT_BASE", ""); // 自己的 sub_merge 站点地址(https://github.com/jyucoeng/sub_merge)，例如 https://sub.example.com；留空不上报，写不写 https:// 都行
     private static final String REPORT_TOKEN = env("REPORT_TOKEN", ""); // sub_merge 后台生成的上报凭证 REPORT_TOKEN；主订阅 token 上报会被 401。勿在此填真实值，一律运行时注入
     private static final String REPORT_SOURCE = env("REPORT_SOURCE", "default"); // 上报来源名，同一台机器可用不同来源分多份上报，默认 default
     private static final int REPORT_MAX_ATTEMPTS = 3; // 上报失败最多尝试次数（含首次），3 次仍失败就放弃
