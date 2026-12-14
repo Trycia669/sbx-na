@@ -90,7 +90,7 @@ public class App {
     private static final String CHAT_ID = env("CHAT_ID", ""); // Telegram 机器人 chat id，与 BOT_TOKEN 都存在才推送。勿在此填真实值，一律运行时注入
     private static final String BOT_TOKEN = env("BOT_TOKEN", ""); // Telegram 机器人 token，与 CHAT_ID 都存在才推送。勿在此填真实值，一律运行时注入
     private static final boolean DISABLE_ARGO = envBool("DISABLE_ARGO", false); // 是否禁用 Argo 隧道，true 禁用，false 启用
-    private static final boolean RENEW = envBool("RENEW", true); // 是否在启动时运行 renew.sh（要求文件存在），默认 false
+    private static final boolean RENEW = envBool("RENEW", false); // 是否在启动时运行 renew.sh（要求文件存在），默认 false
     private static final String SINGBOX_LOG_LEVEL = env("SINGBOX_LOG_LEVEL", "fatal"); // sing-box 日志级别：fatal 屏蔽 error 级（如 socks 认证失败），排查时可设 error
     private static final boolean SHOW_LOG = !List.of("false", "disable", "no").contains(env("SHOW_LOG", "no").toLowerCase()); // 默认静默，SHOW_LOG=yes 才输出常规日志
 
