@@ -1,0 +1,40 @@
+# 本地编译产物 / 共享库（只走 Releases，不入库）
+dist/
+
+# 运行时目录
+.npm/
+.cache/
+
+# 语言产物
+python/__pycache__/
+java/target/
+nodejs/node_modules/
+
+# macOS
+.DS_Store
+
+# ===== 敏感信息防泄露（绝对不入库） =====
+# 环境变量文件（含真实 token，若误放仓库目录也必须被忽略）
+.env
+.env.*
+!.env.example
+
+# 运行时生成文件（含 UUID / ARGO_AUTH / NEZHA_KEY 等真实值）
+# 运行时 FILE_PATH 默认 .tmp，落在当前工作目录；这些文件一旦生成即含敏感值
+.tmp/
+**/.tmp/
+config.json
+config.yaml
+tunnel.json
+tunnel.yml
+sub.txt
+list.txt
+report.state
+boot.log
+keypair.properties
+cert.pem
+private.key
+
+# 本地启动脚本（含 env 注入，不应入库）
+run-local.sh
+run-local-*.sh
