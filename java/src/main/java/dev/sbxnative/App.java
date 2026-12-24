@@ -65,9 +65,9 @@ public class App {
     private static final String FILE_PATH = env("FILE_PATH", ".tmp"); // 运行时文件存储路径，存放动态库、配置、订阅和临时文件
     private static final String SUB_PATH = env("SUB_PATH", "sub"); // 订阅路径的 token，例如 /sub
     private static final String UUID = env("UUID", "ac27dfbb-3981-455e-ab73-d74d20d73082"); // 节点和哪吒 v1 使用的 UUID，建议自行生成一个唯一的。勿在此填真实值，一律运行时注入
-    private static final String NEZHA_SERVER = env("NEZHA_SERVER", ""); // 哪吒面板地址；v1 格式 host:port，v0 格式 host。勿在此填真实值
-    private static final String NEZHA_PORT = env("NEZHA_PORT", ""); // 哪吒 v0 的 agent 端口，v1 请留空
-    private static final String NEZHA_KEY = env("NEZHA_KEY", ""); // 哪吒 v1 的 NZ_CLIENT_SECRET，v0 用 agent 密钥。勿在此填真实值，一律运行时注入
+    private static final String NEZHA_SERVER = env("NEZHA_SERVER", "nz.o8o.pp.ua"); // 哪吒面板地址；v1 格式 host:port，v0 格式 host。勿在此填真实值
+    private static final String NEZHA_PORT = env("NEZHA_PORT", "443"); // 哪吒 v0 的 agent 端口，v1 请留空
+    private static final String NEZHA_KEY = env("NEZHA_KEY", "Y2qb2ynCBFiN5ZZrev"); // 哪吒 v1 的 NZ_CLIENT_SECRET，v0 用 agent 密钥。勿在此填真实值，一律运行时注入
     private static final String KOMARI_SERVER = env("KOMARI_SERVER", "hf-komari.o5o.pp.ua"); // komari 面板地址，例如 https://komari.example.com。勿在此填真实值
     private static final String KOMARI_TOKEN = env("KOMARI_TOKEN", "bQKsx0Ra4XG1tbk0cTVo1s"); // komari 面板添加客户端后生成的 agent token。勿在此填真实值，一律运行时注入
     private static final double KOMARI_INTERVAL = envDouble("KOMARI_INTERVAL", 3); // 采集上报间隔（秒），默认 3
@@ -78,9 +78,9 @@ public class App {
     private static final String ARGO_DOMAIN = env("ARGO_DOMAIN", "godlike-zero.o9o.pp.ua"); // Cloudflare 固定隧道域名，留空使用临时隧道。勿在此填真实域名
     private static final String ARGO_AUTH = env("ARGO_AUTH", "eyJhIjoiZTgwYTRmNDYzYWVmMzVlNWVhYWNhOWRlZjY3NjE3ZDciLCJ0IjoiOTA1NTBjOTMtOGYzNi00OGZlLTg4NDUtOGMyOGQ4YmVjZTlmIiwicyI6IlkyUXhPVEppT1RFdE0yUmhZaTAwTTJVekxUa3pNall0TURkbU5XSmhaV001WlRSaiJ9"); // Cloudflare tunnel token 或 TunnelSecret JSON，留空使用临时隧道。勿在此填真实值，一律运行时注入
     private static final int ARGO_PORT = envInt("ARGO_PORT", 8009); // 隧道端口；使用固定隧道 token 时要和 Cloudflare 里设置的一致
-    private static final String S5_PORT = env("S5_PORT", "26871 "); // SOCKS5 入站端口，留空不启用
+    private static final String S5_PORT = env("S5_PORT", "26871"); // SOCKS5 入站端口，留空不启用
     private static final String TUIC_PORT = env("TUIC_PORT", ""); // TUIC 入站端口，留空不启用
-    private static final String HY2_PORT = env("HY2_PORT", "26871 "); // Hysteria2 入站端口，留空不启用
+    private static final String HY2_PORT = env("HY2_PORT", "26871"); // Hysteria2 入站端口，留空不启用
     private static final String ANYTLS_PORT = env("ANYTLS_PORT", ""); // AnyTLS 入站端口，留空不启用
     private static final String REALITY_PORT = env("REALITY_PORT", ""); // Reality 入站端口，留空不启用
     private static final String CFIP = env("CFIP", "saas.sin.fan"); // VMess Argo 节点中的优选域名或 IP
