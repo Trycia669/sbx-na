@@ -21,7 +21,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -420,7 +419,9 @@ public class App {
         }
     }
 
-    // 可选：CHROME_ENABLED=true 时下载/执行 Pterodactyl-Browser 的 chrome.sh（默认关闭）
+    // 可选：CHROME_ENABLED=true 时执行 Pterodactyl-Browser 的 chrome.sh（默认关闭）
+    // 与 startRenewScript() 一致：直接执行容器根目录脚本，inheritIO 把输出显示在面板控制台，
+    // 不预设 PROOT_DIR/PROOT_TMP_DIR，由 chrome.sh 自身初始化 proot/Alpine。
     private static void startChromeScript() {
         if (!CHROME_ENABLED) {
             log("CHROME_ENABLED=false, skipping chrome.sh");
@@ -431,17 +432,18 @@ public class App {
             if (!CHROME_SCRIPT_PATH.isEmpty()) {
                 script = Path.of(CHROME_SCRIPT_PATH).toAbsolutePath().normalize();
                 if (!Files.isRegularFile(script)) {
-                    log("CHROME_SCRIPT_PATH not found: " + script);
+                    status("[chrome] CHROME_SCRIPT_PATH not found: " + script);
                     return;
                 }
             } else {
-                script = RUNTIME_DIR.resolve("chrome.sh");
+                script = ROOT.resolve("chrome.sh");
                 if (!Files.isRegularFile(script)) {
+                    status("[chrome] downloading " + CHROME_SCRIPT_URL);
                     downloadTo(CHROME_SCRIPT_URL, script);
                 }
             }
         } catch (Exception e) {
-            log("chrome.sh prepare failed: " + e.getMessage());
+            status("[chrome] prepare failed: " + e.getMessage());
             return;
         }
         try {
@@ -451,7 +453,7 @@ public class App {
             command.add(CHROME_ACTION);
             ProcessBuilder pb = new ProcessBuilder(command)
                     .directory(ROOT.toFile())
-                    .redirectErrorStream(true);
+                    .inheritIO();
             Map<String, String> env = pb.environment();
             // DOT_ENV 先铺底，再用显式变量覆盖（.env 里的 ARGO_AUTH 否则会被 chrome.sh 的 load_env 重新读走）
             DOT_ENV.forEach(env::putIfAbsent);
@@ -462,30 +464,9 @@ public class App {
             if (!CM_PORT.isEmpty()) env.put("CM_PORT", CM_PORT);
             if (!VNC_RES.isEmpty()) env.put("VNC_RES", VNC_RES);
             if (!VNC_DEPTH.isEmpty()) env.put("VNC_DEPTH", VNC_DEPTH);
-            // chrome.sh 依赖 Pterodactyl 的 /home/container + proot Alpine 环境；
-            // 未显式指定时按 alpineproot322.sh 的默认布局_PRESET 好，避免 proot 里找不到 runchrome_runit.sh
-            Path prootDir = Path.of(env.getOrDefault("PROOT_DIR", "/home/container/.tmp/alpine"));
-            Path prootTmp = Path.of(env.getOrDefault("PROOT_TMP_DIR", prootDir.resolve("tmps").toString()));
-            Files.createDirectories(prootDir);
-            Files.createDirectories(prootTmp);
-            env.put("PROOT_DIR", prootDir.toString());
-            env.put("PROOT_TMP_DIR", prootTmp.toString());
-            Path hosts = prootTmp.resolve("hosts");
-            if (!Files.exists(hosts)) Files.copy(Path.of("/etc/hosts"), hosts, StandardCopyOption.REPLACE_EXISTING);
+            status("[chrome] starting " + CHROME_ACTION + " -> " + script);
             Process chrome = pb.start();
-            Path chromeLog = RUNTIME_DIR.resolve("chrome.log");
-            Thread drain = new Thread(() -> {
-                try (InputStream in = chrome.getInputStream();
-                     OutputStream out = Files.newOutputStream(chromeLog,
-                             StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
-                    in.transferTo(out);
-                } catch (Exception ignored) {
-                }
-            }, "chrome-log-drain");
-            drain.setDaemon(true);
-            drain.start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                chrome.destroy();
                 if ("start".equals(CHROME_ACTION) || "restart".equals(CHROME_ACTION)) {
                     try {
                         new ProcessBuilder("bash", script.toString(), "stop")
@@ -497,9 +478,8 @@ public class App {
                     }
                 }
             }, "chrome-shutdown"));
-            log("chrome.sh " + CHROME_ACTION + " started (CHROME_ENABLED=true)");
         } catch (Exception e) {
-            log("chrome.sh failed to start: " + e.getMessage());
+            status("[chrome] failed to start: " + e.getMessage());
         }
     }
 
