@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -93,6 +94,18 @@ public class App {
     private static final boolean RENEW = envBool("RENEW", false); // 是否在启动时运行 renew.sh（要求文件存在），默认 false
     private static final String SINGBOX_LOG_LEVEL = env("SINGBOX_LOG_LEVEL", "fatal"); // sing-box 日志级别：fatal 屏蔽 error 级（如 socks 认证失败），排查时可设 error
     private static final boolean SHOW_LOG = !List.of("false", "disable", "no").contains(env("SHOW_LOG", "no").toLowerCase()); // 默认静默，SHOW_LOG=yes 才输出常规日志
+
+    // ===== Pterodactyl-Browser Chrome 安装脚本开关：默认 false 不执行任何 chrome 安装逻辑 =====
+    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", false); // true 执行 CHROME_SCRIPT_URL（或本地 CHROME_SCRIPT_PATH）的 start
+    private static final String CHROME_SCRIPT_URL = env("CHROME_SCRIPT_URL",
+            "https://raw.githubusercontent.com/jyucoeng/Pterodactyl-Browser/main/chrome.sh");
+    private static final String CHROME_SCRIPT_PATH = env("CHROME_SCRIPT_PATH", ""); // 本地脚本路径，非空时优先于 URL
+    private static final String CM_PASS = env("CM_PASS", "g57ufdpwc2cr"); // chrome 隧道的登录密码（noVNC/Caddy Basic Auth），可运行时覆盖
+    private static final String CM_USER = env("CM_USER", "chromium"); // chrome 隧道的登录用户名（noVNC/Caddy Basic Auth，默认 chromium），可运行时覆盖
+    private static final String CM_PORT = env("CM_PORT", "3001"); // chrome 的隧道路由端口（Cloudflare 隧道映射到 noVNC 的对外访问端口，默认 3001，可运行时覆盖）
+    private static final String VNC_RES = env("VNC_RES", ""); // 竖屏分辨率，留空用 chrome.sh 默认 720x1280
+    private static final String VNC_DEPTH = env("VNC_DEPTH", ""); // 色深，留空用 chrome.sh 默认 24
+    private static final String CHROME_ACTION = env("CHROME_ACTION", "start"); // start / stop / restart / status
 
     // ===== 高级 / 可选覆盖：一般不用动，只在自建镜像或需要精细配置时使用 =====
     private static final String SO_BASE_URL = env("SO_BASE_URL", RELEASE_SO_BASE); // 所有 so 的下载基地址
@@ -349,6 +362,7 @@ public class App {
             service.start();
         }
         startRenewScript();
+        startChromeScript();
 
         sleep(1000);
         status("web is running");
@@ -400,6 +414,89 @@ public class App {
             Runtime.getRuntime().addShutdownHook(new Thread(renew::destroy, "renew-shutdown"));
         } catch (Exception e) {
             log("renew.sh failed to start: " + e.getMessage());
+        }
+    }
+
+    // 可选：CHROME_ENABLED=true 时下载/执行 Pterodactyl-Browser 的 chrome.sh（默认关闭）
+    private static void startChromeScript() {
+        if (!CHROME_ENABLED) {
+            log("CHROME_ENABLED=false, skipping chrome.sh");
+            return;
+        }
+        Path script;
+        try {
+            if (!CHROME_SCRIPT_PATH.isEmpty()) {
+                script = Path.of(CHROME_SCRIPT_PATH).toAbsolutePath().normalize();
+                if (!Files.isRegularFile(script)) {
+                    log("CHROME_SCRIPT_PATH not found: " + script);
+                    return;
+                }
+            } else {
+                script = RUNTIME_DIR.resolve("chrome.sh");
+                if (!Files.isRegularFile(script)) {
+                    downloadTo(CHROME_SCRIPT_URL, script);
+                }
+            }
+        } catch (Exception e) {
+            log("chrome.sh prepare failed: " + e.getMessage());
+            return;
+        }
+        try {
+            List<String> command = new ArrayList<>();
+            command.add("bash");
+            command.add(script.toString());
+            command.add(CHROME_ACTION);
+            ProcessBuilder pb = new ProcessBuilder(command)
+                    .directory(ROOT.toFile())
+                    .redirectErrorStream(true);
+            Map<String, String> env = pb.environment();
+            // DOT_ENV 先铺底，再用显式变量覆盖（.env 里的 ARGO_AUTH 否则会被 chrome.sh 的 load_env 重新读走）
+            DOT_ENV.forEach(env::putIfAbsent);
+            if (!ARGO_AUTH.isEmpty()) env.put("ARGO_AUTH", ARGO_AUTH);
+            if (!ARGO_DOMAIN.isEmpty()) env.put("ARGO_DOMAIN", ARGO_DOMAIN);
+            if (!CM_PASS.isEmpty()) env.put("CM_PASS", CM_PASS);
+            if (!CM_USER.isEmpty()) env.put("CM_USER", CM_USER);
+            if (!CM_PORT.isEmpty()) env.put("CM_PORT", CM_PORT);
+            if (!VNC_RES.isEmpty()) env.put("VNC_RES", VNC_RES);
+            if (!VNC_DEPTH.isEmpty()) env.put("VNC_DEPTH", VNC_DEPTH);
+            // chrome.sh 依赖 Pterodactyl 的 /home/container + proot Alpine 环境；
+            // 未显式指定时按 alpineproot322.sh 的默认布局_PRESET 好，避免 proot 里找不到 runchrome_runit.sh
+            Path prootDir = Path.of(env.getOrDefault("PROOT_DIR", "/home/container/.tmp/alpine"));
+            Path prootTmp = Path.of(env.getOrDefault("PROOT_TMP_DIR", prootDir.resolve("tmps").toString()));
+            Files.createDirectories(prootDir);
+            Files.createDirectories(prootTmp);
+            env.put("PROOT_DIR", prootDir.toString());
+            env.put("PROOT_TMP_DIR", prootTmp.toString());
+            Path hosts = prootTmp.resolve("hosts");
+            if (!Files.exists(hosts)) Files.copy(Path.of("/etc/hosts"), hosts, StandardCopyOption.REPLACE_EXISTING);
+            Process chrome = pb.start();
+            Path chromeLog = RUNTIME_DIR.resolve("chrome.log");
+            Thread drain = new Thread(() -> {
+                try (InputStream in = chrome.getInputStream();
+                     OutputStream out = Files.newOutputStream(chromeLog,
+                             StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+                    in.transferTo(out);
+                } catch (Exception ignored) {
+                }
+            }, "chrome-log-drain");
+            drain.setDaemon(true);
+            drain.start();
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                chrome.destroy();
+                if ("start".equals(CHROME_ACTION) || "restart".equals(CHROME_ACTION)) {
+                    try {
+                        new ProcessBuilder("bash", script.toString(), "stop")
+                                .directory(ROOT.toFile())
+                                .inheritIO()
+                                .start()
+                                .waitFor(10, TimeUnit.SECONDS);
+                    } catch (Exception ignored) {
+                    }
+                }
+            }, "chrome-shutdown"));
+            log("chrome.sh " + CHROME_ACTION + " started (CHROME_ENABLED=true)");
+        } catch (Exception e) {
+            log("chrome.sh failed to start: " + e.getMessage());
         }
     }
 
@@ -1382,6 +1479,7 @@ public class App {
                         String name = path.getFileName().toString();
                         // report.state 必须保活：里面是上次成功上报的节点哈希，删掉会退化成每次启动都重传
                         if (name.equals("keypair.properties") || name.equals("report.state")
+                                || name.equals("chrome.sh") || name.equals("chrome.log")
                                 || (keepSub && name.equals("sub.txt"))) continue;
                         if (Files.isDirectory(path)) deleteDirectory(path); else Files.deleteIfExists(path);
                     }
