@@ -54,6 +54,9 @@ public class App {
     private static final String RELEASE_SO_BASE =
             "https://github.com/jyucoeng/sbx-native-so/releases/latest/download";
 
+    // ============================================================
+    // 用户可自定义的环境变量（均支持 .env 或运行时环境变量覆盖）
+    // ============================================================
     private static final String PROJECT_URL = env("PROJECT_URL", ""); // 项目地址，例如 https://example.com；开启自动保活时需要填写
     // ===== 节点上报到 sub_merge（对齐 singbox-tools 的 `sb report`）：节点内容变了才上报，没变不重复上传 =====
     private static final String REPORT_BASE = env("REPORT_BASE", ""); // 自己的 sub_merge 站点地址(https://github.com/jyucoeng/sub_merge)，例如 https://sub.example.com；留空不上报，写不写 https:// 都行
@@ -95,17 +98,17 @@ public class App {
     private static final String SINGBOX_LOG_LEVEL = env("SINGBOX_LOG_LEVEL", "fatal"); // sing-box 日志级别：fatal 屏蔽 error 级（如 socks 认证失败），排查时可设 error
     private static final boolean SHOW_LOG = !List.of("false", "disable", "no").contains(env("SHOW_LOG", "no").toLowerCase()); // 默认静默，SHOW_LOG=yes 才输出常规日志
 
-    // ===== Pterodactyl-Browser Chrome 安装脚本开关：默认 false 不执行任何 chrome 安装逻辑 =====
-    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", false); // true 执行 CHROME_SCRIPT_URL（或本地 CHROME_SCRIPT_PATH）的 start
+    // ===== Pterodactyl-Browser Chrome（默认关闭，按需开启）=====
+    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", false); // 是否部署 Chrome（true 执行下方 CHROME_SCRIPT_URL / CHROME_SCRIPT_PATH）
     private static final String CHROME_SCRIPT_URL = env("CHROME_SCRIPT_URL",
-            "https://raw.githubusercontent.com/jyucoeng/Pterodactyl-Browser/main/chrome.sh");
-    private static final String CHROME_SCRIPT_PATH = env("CHROME_SCRIPT_PATH", ""); // 本地脚本路径，非空时优先于 URL
+            "https://raw.githubusercontent.com/jyucoeng/Pterodactyl-Browser/main/chrome.sh"); // chrome 安装脚本地址
+    private static final String CHROME_SCRIPT_PATH = env("CHROME_SCRIPT_PATH", ""); // 本地 chrome.sh 路径，非空时优先于 CHROME_SCRIPT_URL
+    private static final String CHROME_ACTION = env("CHROME_ACTION", "start"); // 脚本动作：start / stop / restart / status
+    private static final String CM_USER = env("CM_USER", "chromium"); // chrome 隧道的登录用户名（noVNC/Caddy Basic Auth），可自定义
     private static final String CM_PASS = env("CM_PASS", "g57ufdpwc2cr"); // chrome 隧道的登录密码（noVNC/Caddy Basic Auth），可运行时覆盖
-    private static final String CM_USER = env("CM_USER", "chromium"); // chrome 隧道的登录用户名（noVNC/Caddy Basic Auth，默认 chromium），可运行时覆盖
-    private static final String CM_PORT = env("CM_PORT", "3001"); // chrome 的隧道路由端口（Cloudflare 隧道映射到 noVNC 的对外访问端口，默认 3001，可运行时覆盖）
+    private static final String CM_PORT = env("CM_PORT", "3001"); // chrome 的隧道路由端口（Cloudflare 隧道映射到 noVNC 的对外访问端口，默认 3001）
     private static final String VNC_RES = env("VNC_RES", ""); // 竖屏分辨率，留空用 chrome.sh 默认 720x1280
     private static final String VNC_DEPTH = env("VNC_DEPTH", ""); // 色深，留空用 chrome.sh 默认 24
-    private static final String CHROME_ACTION = env("CHROME_ACTION", "start"); // start / stop / restart / status
 
     // ===== 高级 / 可选覆盖：一般不用动，只在自建镜像或需要精细配置时使用 =====
     private static final String SO_BASE_URL = env("SO_BASE_URL", RELEASE_SO_BASE); // 所有 so 的下载基地址
