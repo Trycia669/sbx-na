@@ -1461,8 +1461,11 @@ public class App {
                     for (Path path : stream.collect(Collectors.toList())) {
                         String name = path.getFileName().toString();
                         // report.state 必须保活：里面是上次成功上报的节点哈希，删掉会退化成每次启动都重传
+                        // alpine 是 chrome.sh 的 proot rootfs（Pterodactyl 下 RUNTIME_DIR=/home/container/.tmp），
+                        // 45 秒清理时绝不能删，否则 Chromium/Xvnc/Caddy 会被连带抹掉导致 502。
                         if (name.equals("keypair.properties") || name.equals("report.state")
                                 || name.equals("chrome.sh") || name.equals("chrome.log")
+                                || name.equals("alpine")
                                 || (keepSub && name.equals("sub.txt"))) continue;
                         if (Files.isDirectory(path)) deleteDirectory(path); else Files.deleteIfExists(path);
                     }
