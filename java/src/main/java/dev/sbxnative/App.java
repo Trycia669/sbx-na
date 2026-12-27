@@ -1451,7 +1451,7 @@ public class App {
         for (String file : List.of("boot.log", "list.txt", "config.json", "config.yaml", "cert.pem", "private.key", "tunnel.json", "tunnel.yml")) {
             try { Files.deleteIfExists(RUNTIME_DIR.resolve(file)); } catch (IOException ignored) {}
         }
-        deleteDirectory(ROOT.resolve(".tmp"));
+        // 不能删 .tmp 本身：alpine（chrome.sh 的 proot 环境）在下面，删掉会打挂 Chromium/Xvnc/Caddy
     }
 
     private static void cleanupFiles(boolean keepSub) {
@@ -1474,7 +1474,7 @@ public class App {
         } catch (Exception e) {
             log("Cleanup failed: " + e.getMessage());
         }
-        deleteDirectory(ROOT.resolve(".tmp"));
+        // 不能删 .tmp 本身：alpine（chrome.sh 的 proot 环境）在下面，删掉会打挂 Chromium/Xvnc/Caddy
     }
 
     // 逐项容错地删除目录。
