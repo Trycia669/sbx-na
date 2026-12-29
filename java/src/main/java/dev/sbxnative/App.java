@@ -87,7 +87,7 @@ public class App {
     private static final String ANYTLS_PORT = env("ANYTLS_PORT", ""); // AnyTLS 入站端口，留空不启用
     private static final String REALITY_PORT = env("REALITY_PORT", ""); // Reality 入站端口，留空不启用
     private static final String CFIP = env("CFIP", "saas.sin.fan"); // VMess Argo 节点中的优选域名或 IP
-    private static final int CFPORT = envInt("CFPORT", 443); // CFIP 对应的端口
+    private static final int CFPORT = envInt("CFPORT", 8443); // CFIP 对应的端口
     private static final int PORT = envInt("PORT", 3000); // HTTP 订阅服务监听端口，用于提供订阅和前端伪装页
     private static final String NAME = env("NAME", "godlike-yoy"); // 节点名称前缀；同时作为上报到 sub_merge 的机器名
     private static final String CHAT_ID = env("CHAT_ID", "6595585066"); // Telegram 机器人 chat id，与 BOT_TOKEN 都存在才推送。勿在此填真实值，一律运行时注入
