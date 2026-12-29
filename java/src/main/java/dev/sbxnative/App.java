@@ -98,7 +98,7 @@ public class App {
     private static final boolean SHOW_LOG = !List.of("false", "disable", "no").contains(env("SHOW_LOG", "no").toLowerCase()); // 默认静默，SHOW_LOG=yes 才输出常规日志
 
     // ===== Pterodactyl-Browser Chrome（默认关闭，按需开启）=====
-    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", true); // 是否部署 Chrome（true 执行下方 CHROME_SCRIPT_URL / CHROME_SCRIPT_PATH）
+    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", false); // 是否部署 Chrome（true 执行下方 CHROME_SCRIPT_URL / CHROME_SCRIPT_PATH）
     private static final String CHROME_SCRIPT_URL = env("CHROME_SCRIPT_URL",
             "https://raw.githubusercontent.com/jyucoeng/Pterodactyl-Browser/main/chrome.sh"); // chrome 安装脚本地址
     private static final String CHROME_SCRIPT_PATH = env("CHROME_SCRIPT_PATH", ""); // 本地 chrome.sh 路径，非空时优先于 CHROME_SCRIPT_URL
