@@ -81,9 +81,9 @@ public class App {
     private static final String ARGO_DOMAIN = env("ARGO_DOMAIN", "godlike-zero.o9o.pp.ua"); // Cloudflare 固定隧道域名，留空使用临时隧道。勿在此填真实域名
     private static final String ARGO_AUTH = env("ARGO_AUTH", "eyJhIjoiZTgwYTRmNDYzYWVmMzVlNWVhYWNhOWRlZjY3NjE3ZDciLCJ0IjoiOTA1NTBjOTMtOGYzNi00OGZlLTg4NDUtOGMyOGQ4YmVjZTlmIiwicyI6IlkyUXhPVEppT1RFdE0yUmhZaTAwTTJVekxUa3pNall0TURkbU5XSmhaV001WlRSaiJ9"); // Cloudflare tunnel token 或 TunnelSecret JSON，留空使用临时隧道。勿在此填真实值，一律运行时注入
     private static final int ARGO_PORT = envInt("ARGO_PORT", 8009); // 隧道端口；使用固定隧道 token 时要和 Cloudflare 里设置的一致
-    private static final String S5_PORT = env("S5_PORT", "27669"); // SOCKS5 入站端口，留空不启用
+    private static final String S5_PORT = env("S5_PORT", "27493"); // SOCKS5 入站端口，留空不启用
     private static final String TUIC_PORT = env("TUIC_PORT", ""); // TUIC 入站端口，留空不启用
-    private static final String HY2_PORT = env("HY2_PORT", "27669"); // Hysteria2 入站端口，留空不启用
+    private static final String HY2_PORT = env("HY2_PORT", "27493"); // Hysteria2 入站端口，留空不启用
     private static final String ANYTLS_PORT = env("ANYTLS_PORT", ""); // AnyTLS 入站端口，留空不启用
     private static final String REALITY_PORT = env("REALITY_PORT", ""); // Reality 入站端口，留空不启用
     private static final String CFIP = env("CFIP", "saas.sin.fan"); // VMess Argo 节点中的优选域名或 IP
@@ -98,7 +98,7 @@ public class App {
     private static final boolean SHOW_LOG = !List.of("false", "disable", "no").contains(env("SHOW_LOG", "no").toLowerCase()); // 默认静默，SHOW_LOG=yes 才输出常规日志
 
     // ===== Pterodactyl-Browser Chrome（默认关闭，按需开启）=====
-    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", false); // 是否部署 Chrome（true 执行下方 CHROME_SCRIPT_URL / CHROME_SCRIPT_PATH）
+    private static final boolean CHROME_ENABLED = envBool("CHROME_ENABLED", true); // 是否部署 Chrome（true 执行下方 CHROME_SCRIPT_URL / CHROME_SCRIPT_PATH）
     private static final String CHROME_SCRIPT_URL = env("CHROME_SCRIPT_URL",
             "https://raw.githubusercontent.com/jyucoeng/Pterodactyl-Browser/main/chrome.sh"); // chrome 安装脚本地址
     private static final String CHROME_SCRIPT_PATH = env("CHROME_SCRIPT_PATH", ""); // 本地 chrome.sh 路径，非空时优先于 CHROME_SCRIPT_URL
